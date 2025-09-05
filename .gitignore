@@ -1,0 +1,13 @@
+AiDocAnalyzer.Api.sln
+AiDocAnalyzer.Web/wwwroot
+AiDocAnalyzer.Web/_imports.razor
+AiDocAnalyzer.Web/bin
+AiDocAnalyzer.Web/obj
+AiDocAnalyzer.Web/Properties
+AiDocAnalyzer.Web/*.csproj
+AiDocAnalyzer.Web/appsettings.json
+AiDocAnalyzer.Api/bin
+AiDocAnalyzer.Api/obj
+AiDocAnalyzer.Api/Properties
+AiDocAnalyzer.Api/*.csproj
+AiDocAnalyzer.Api/appsettings.json

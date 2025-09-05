@@ -1,0 +1,55 @@
+@page "/login"
+@inject HttpClient Http
+@inject NavigationManager Nav
+@inject JwtTokenProvider TokenProvider
+
+<h3>Login</h3>
+
+@if (!string.IsNullOrEmpty(message))
+{
+    <p style="color:red">@message</p>
+}
+
+<div>
+    <label>Username:</label>
+    <input @bind="username" />
+</div>
+<div>
+    <label>Password:</label>
+    <input type="password" @bind="password" />
+</div>
+<button @onclick="HandleLogin">Login</button>
+
+@code {
+    private string username = string.Empty;
+    private string password = string.Empty;
+    private string message = string.Empty;
+
+    private async Task HandleLogin()
+    {
+        try
+        {
+            var response = await Http.PostAsJsonAsync("api/auth/login", new { username, password });
+            if (!response.IsSuccessStatusCode)
+            {
+                message = "Invalid username or password";
+                return;
+            }
+
+            var jwt = await response.Content.ReadFromJsonAsync<JwtResponse>();
+            TokenProvider.SetToken(jwt!.Token);
+
+            message = "Login successful!";
+            Nav.NavigateTo("/analyze");
+        }
+        catch (Exception ex)
+        {
+            message = $"Error: {ex.Message}";
+        }
+    }
+
+    public class JwtResponse
+    {
+        public string Token { get; set; } = string.Empty;
+    }
+}

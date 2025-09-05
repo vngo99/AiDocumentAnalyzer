@@ -1,0 +1,89 @@
+@page "/analyze"
+@using System.Net.Http.Headers
+@using System.Net.Http.Json
+@inject HttpClient Http
+
+<h3>Document Analyzer</h3>
+
+@if (!string.IsNullOrEmpty(message))
+{
+    <p>@message</p>
+}
+
+<InputFile OnChange="HandleFileSelected" />
+<button @onclick="AnalyzeFile" disabled="@(!fileSelected)">Analyze</button>
+
+@if (analysisResult != null)
+{
+    <h4>Analysis Result</h4>
+    <p><strong>Text:</strong> @analysisResult.ExtractedText</p>
+    <p><strong>Language:</strong> @analysisResult.Language</p>
+    <p><strong>Sentiment:</strong> @analysisResult.SentimentScore</p>
+    <p><strong>Key Phrases:</strong> @analysisResult.KeyPhrasesJson</p>
+    <p><strong>Entities:</strong> @analysisResult.EntitiesJson</p>
+}
+
+@code {
+    private IBrowserFile? selectedFile;
+    private string message = string.Empty;
+    private bool fileSelected => selectedFile != null;
+
+    private AnalysisRun? analysisResult;
+
+    private void HandleFileSelected(InputFileChangeEventArgs e)
+    {
+        selectedFile = e.File;
+        message = $"Selected: {selectedFile.Name}";
+    }
+
+    private async Task AnalyzeFile()
+    {
+        if (selectedFile == null)
+            return;
+
+        try
+        {
+            // Step 1: Upload file to backend API or Blob Storage
+            var stream = selectedFile.OpenReadStream();
+            using var content = new MultipartFormDataContent();
+            content.Add(new StreamContent(stream), "file", selectedFile.Name);
+
+            // Simulate JWT auth if needed
+            Http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "YOUR_JWT_TOKEN");
+
+            var uploadResponse = await Http.PostAsync("api/documents/upload", content);
+            uploadResponse.EnsureSuccessStatusCode();
+
+            var uploadedDoc = await uploadResponse.Content.ReadFromJsonAsync<DocumentDto>();
+
+            // Step 2: Call Analysis API
+            var analyzeResp = await Http.PostAsJsonAsync("api/analysis/run", new { DocumentId = uploadedDoc!.Id });
+            analyzeResp.EnsureSuccessStatusCode();
+
+            analysisResult = await analyzeResp.Content.ReadFromJsonAsync<AnalysisRun>();
+
+            message = "Analysis complete!";
+        }
+        catch (Exception ex)
+        {
+            message = $"Error: {ex.Message}";
+        }
+    }
+
+    public class DocumentDto
+    {
+        public Guid Id { get; set; }
+        public string BlobUri { get; set; } = string.Empty;
+    }
+
+    public class AnalysisRun
+    {
+        public Guid DocumentId { get; set; }
+        public string ExtractedText { get; set; } = string.Empty;
+        public string Language { get; set; } = string.Empty;
+        public float SentimentScore { get; set; }
+        public string KeyPhrasesJson { get; set; } = string.Empty;
+        public string EntitiesJson { get; set; } = string.Empty;
+        public string ModelVersion { get; set; } = string.Empty;
+    }
+}
